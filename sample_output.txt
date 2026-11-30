@@ -1,0 +1,29 @@
+gcc -Wall -Wextra process_creation.c -o process_creation
+gcc -Wall -Wextra file1.c file2.c -o output_program
+gcc -Wall -Wextra simple_program.c -o simple_program
+== Exercise 1: fork() ==
+./process_creation
+This is the child process. PID: 152
+This is the parent process. PID: 151
+== Exercise 5: linker ==
+./output_program
+Hello from file1!
+== Exercise 6: loader ==
+./simple_program
+This is a simple program.
+ldd simple_program
+	linux-vdso.so.1 (0x00007fc2060a6000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fc205e00000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fc2060a8000)
+--- jobs ---
+[1]+  Running                 sleep 300 &
+--- ps (running) ---
+root       166  0.0  0.0   2708  1704 ?        S    18:08   0:00 sleep 300
+--- after kill -STOP (state T = stopped) ---
+  PID STAT CMD
+  166 T    sleep 300
+--- after kill -CONT (state S = sleeping/running) ---
+  PID STAT CMD
+  166 S    sleep 300
+--- after kill (should print nothing) ---
+done

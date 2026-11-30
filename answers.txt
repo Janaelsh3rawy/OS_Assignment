@@ -1,0 +1,91 @@
+CSE233 - Operating Systems - Lab 5 Assignment: Answers
+=======================================================
+
+PART 1: CODE EXAMPLES AND EXPLANATIONS
+--------------------------------------
+
+Exercise 1: process_creation.c  (fork)
+  The program calls fork(), which creates a new process (the child) that is a
+  copy of the calling process (the parent). fork() is called once but returns
+  twice, with a different value in each process:
+    - 0         -> returned in the CHILD
+    - > 0       -> returned in the PARENT (the value is the child's PID)
+    - -1        -> fork failed (no child was created)
+  The if / else-if / else tests that value, so the child prints "This is the
+  child process" and the parent prints "This is the parent process", each with
+  its own PID from getpid(). The order of the two lines is not guaranteed
+  because the scheduler decides which process runs first.
+  Sample output:
+      This is the child process. PID: 152
+      This is the parent process. PID: 151
+
+Exercise 2: Starting a process in the background   (sleep 300 &  /  jobs)
+  The '&' at the end of a command makes the shell run it in the background, so
+  the terminal is free immediately. 'sleep 300' just waits for 300 seconds.
+  'jobs' lists the background jobs of the current shell, e.g.
+      [1]+  Running    sleep 300 &
+
+Exercise 3: Stopping a process   (ps aux | grep sleep ; kill <PID>)
+  'ps aux' lists all processes; piping it to 'grep sleep' shows only the sleep
+  process and its PID. 'kill <PID>' sends SIGTERM (signal 15), which asks the
+  process to terminate. Running ps aux | grep sleep again shows the process is
+  gone (only the grep line itself remains).
+
+Exercise 4: Pausing and resuming   (kill -STOP <PID> ; kill -CONT <PID>)
+  kill does not only kill; it sends any signal. SIGSTOP suspends the process
+  (its state in ps becomes 'T'). SIGSTOP cannot be caught or ignored. SIGCONT
+  resumes it where it left off. background_demo.sh runs Exercises 2-4 together.
+
+Exercise 5: file1.c + file2.c  (the linker)
+  file1.c defines the function hello(), which prints "Hello from file1!".
+  file2.c only DECLARES hello() ("void hello();") and calls it from main();
+  its body is not in this file. Each .c file is compiled separately into an
+  object file, and file2's object file contains an unresolved reference to
+  hello. 'gcc file1.c file2.c -o output_program' compiles both and then the
+  linker matches the call in file2 with the definition in file1 and produces
+  one executable. Running ./output_program prints "Hello from file1!".
+  Task (modify a file and recompile): if you change the message in file1.c
+  and rebuild, the new text appears in the output. If you remove hello() from
+  file1.c, or compile file2.c alone, linking fails with
+  "undefined reference to `hello'", which shows that resolving symbols
+  across files is the linker's job (the compiler accepted file2.c fine).
+
+Exercise 6: simple_program.c  (the loader and ldd)
+  A program that prints a message with printf(). 'ldd simple_program' lists
+  the shared libraries it needs at run time:
+      linux-vdso.so.1              (virtual library provided by the kernel)
+      libc.so.6                    (the C library, contains printf)
+      /lib64/ld-linux-x86-64.so.2  (the dynamic linker/loader)
+  So printf is not inside the executable; the loader maps libc.so.6 into
+  memory when the program starts.
+
+
+PART 2: THE JOB OF THE LINKER
+-----------------------------
+The linker is the tool that runs after compilation. A compiler translates each
+source file into an object file (machine code, but with unresolved references
+to functions and variables defined elsewhere). The linker:
+  1. Combines several object files (and libraries) into one executable file.
+  2. Resolves symbols: connects every call or variable use to its definition
+     (e.g. the call to hello() in file2.o to the code in file1.o).
+  3. Relocates code and data: assigns final addresses/layout to the sections.
+  4. Reports errors such as "undefined reference" or "multiple definition".
+  5. Links libraries: statically (copied into the executable) or dynamically
+     (only a reference is recorded and the library is loaded at run time).
+Pipeline: Source code -> Translator -> Object code -> LINKER -> Executable.
+
+
+PART 3: THE JOB OF THE LOADER
+-----------------------------
+The loader is part of the operating system. When you run a program, the loader:
+  1. Reads the executable file from disk (on Linux, an ELF file).
+  2. Creates the process address space and copies the code and data segments
+     into memory, setting up the stack and heap.
+  3. Loads the shared libraries the program needs (such as libc.so.6) and
+     performs dynamic linking/relocation (on Linux the dynamic loader is
+     ld-linux.so).
+  4. Sets up arguments and environment variables and then jumps to the
+     program's entry point, so execution begins.
+Pipeline: Executable file -> LOADER -> Memory (a running process).
+In short: the linker builds the executable; the loader puts it in memory and
+starts it.
